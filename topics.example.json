@@ -1,0 +1,9 @@
+{
+  "_comment": "Optional. Set LIBRARY_TOPICS=/path/to/topics.json. A note goes on the FIRST shelf whose regex matches its lowercased vault path (e.g. 'garden/tomatoes.md'). Notes no rule matches fall back to their folder's shelf. Shelves appear in this order; color is optional.",
+  "shelves": [
+    {"name": "Daily Notes",     "color": "#5b4a8a", "match": ["^daily/", "^\\d{4}-\\d{2}-\\d{2}"]},
+    {"name": "Food & Cooking",  "color": "#a0702a", "match": ["^kitchen/", "recipe", "sourdough"]},
+    {"name": "Garden",          "color": "#3d6b3a", "match": ["^garden/", "compost"]},
+    {"name": "Books",           "color": "#7a2e2e", "match": ["^reading/"]}
+  ]
+}

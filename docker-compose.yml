@@ -1,0 +1,16 @@
+# Simplest setup: point the library at a vault folder on this machine.
+#   VAULT_PATH=/path/to/your/vault LIBRARY_PASSWORD=change-me docker compose up -d
+# then open http://localhost:8793
+services:
+  library:
+    image: ghcr.io/ronnieseruya/vault-library:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8793:8793"   # drop "127.0.0.1:" to reach it from your LAN (set a password!)
+    volumes:
+      - ${VAULT_PATH:-./examples/demo-vault}:/vault:ro
+    environment:
+      LIBRARY_TITLE: ${LIBRARY_TITLE:-Vault Library}
+      LIBRARY_PASSWORD: ${LIBRARY_PASSWORD:-}
+      LIBRARY_OBSIDIAN_VAULT: ${LIBRARY_OBSIDIAN_VAULT:-}
