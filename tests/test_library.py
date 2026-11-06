@@ -68,5 +68,31 @@ class LibraryTest(unittest.TestCase):
         self.assertNotIn("secret", server.scrub("https://user:secret@github.com/x.git"))
 
 
+class OfflineStartTest(unittest.TestCase):
+    def test_serves_local_clone_when_remote_unreachable(self):
+        import shutil, subprocess, tempfile
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            src = tmp / "src"
+            shutil.copytree(ROOT / "examples" / "demo-vault", src)
+            g = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
+            subprocess.run(["git", "init", "-q"], cwd=src, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=src, check=True)
+            subprocess.run(g + ["commit", "-qm", "init"], cwd=src, check=True)
+            subprocess.run(["git", "clone", "-q", str(src), str(tmp / "clone")], check=True)
+            subprocess.run(["git", "remote", "set-url", "origin", "https://invalid.invalid/x.git"], cwd=tmp / "clone", check=True)
+            saved = (server.REMOTE, server.VAULT_DIR, dict(server.state))
+            server.REMOTE, server.VAULT_DIR = "https://invalid.invalid/x.git", tmp / "clone"
+            server.state.update(db=None, sig=None, error=None)
+            server.refresh(force=True)
+            self.assertIsNotNone(server.state["db"])
+            self.assertEqual(server.state["books"], 55)
+            self.assertIn("git fetch failed", server.state["error"])
+        finally:
+            server.REMOTE, server.VAULT_DIR = saved[0], saved[1]
+            server.state.clear(); server.state.update(saved[2])
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

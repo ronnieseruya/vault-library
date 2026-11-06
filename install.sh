@@ -69,7 +69,7 @@ UNIT
 systemctl daemon-reload && systemctl enable -q --now vault-library && systemctl restart vault-library
 
 if [ "$TAILSCALE" = 1 ]; then
-  command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh
+  command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1
   [ -n "$AUTHKEY" ] && tailscale up --authkey="$AUTHKEY" --hostname="$(hostname)"
   tailscale serve --bg "$PORT" >/dev/null
   echo "Vault Library: $(tailscale serve status 2>/dev/null | head -1 | awk '{print $1}')"

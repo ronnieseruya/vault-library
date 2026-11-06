@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE / "public"
@@ -290,11 +290,21 @@ def refresh(force=False):
     except Exception as e:  # keep serving the last good index
         state["error"] = scrub(f"{type(e).__name__}: {e}")[:400]
         print("sync failed:", state["error"], file=sys.stderr, flush=True)
+        if state["db"] is None and REMOTE and (VAULT_DIR / ".git").exists():
+            # e.g. network not up yet at boot: serve the copy we already have
+            try:
+                db, n, shelves, att = build_index()
+                with lock:
+                    state.update(db=db, books=n, shelves=shelves, attachments=att,
+                                 indexed_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                print(f"serving the local copy ({n} books) until the remote is reachable", flush=True)
+            except Exception as e2:
+                print("local index failed:", e2, file=sys.stderr, flush=True)
 
 
 def sync_loop():
     while True:
-        time.sleep(SYNC_SECONDS)
+        time.sleep(min(SYNC_SECONDS, 10) if state["error"] else SYNC_SECONDS)  # retry soon after a failure
         refresh()
 
 
