@@ -21,7 +21,10 @@ done
 [ -n "$REMOTE" ] && [ -n "$AUTHKEY" ] || { echo "need --remote <vault git url> and --authkey <tailscale auth key>" >&2; exit 2; }
 CTID="${CTID:-$(pvesh get /cluster/nextid)}"
 pveam update >/dev/null
-TEMPLATE=$(pveam available --section system | awk '/debian-1[23]-standard/ {print $2}' | sort -V | tail -1)
+ARCH=$(dpkg --print-architecture)
+TEMPLATE=$(pveam available --section system | awk -v a="_${ARCH}.tar" '/debian-1[23]-standard/ && index($2, a) {print $2}' | sort -V | tail -1)
+[ -n "$TEMPLATE" ] || { echo "no Debian 12/13 template for $ARCH found in pveam" >&2; exit 1; }
+echo "Using template $TEMPLATE"
 pveam list local | grep -q "$TEMPLATE" || pveam download local "$TEMPLATE"
 pct create "$CTID" "local:vztmpl/$TEMPLATE" --hostname "$HOSTNAME" --cores 1 --memory 512 --swap 256 \
   --rootfs "$STORAGE:4" --net0 "name=eth0,bridge=$BRIDGE,ip=dhcp" --unprivileged 1 --features nesting=1 --onboot 1 \
