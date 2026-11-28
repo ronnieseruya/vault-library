@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE / "public"
@@ -31,6 +31,7 @@ SYNC_SECONDS = int(env("LIBRARY_SYNC_SECONDS", "300" if REMOTE else "30"))
 TITLE = env("LIBRARY_TITLE", "Vault Library")
 SUBTITLE = env("LIBRARY_SUBTITLE", "Every note in the vault, shelved by subject")
 PASSWORD = env("LIBRARY_PASSWORD", "")
+TOKENS = [t.strip() for t in env("LIBRARY_READ_TOKENS", "").split(",") if t.strip()]
 ALLOWED = {u.strip().lower() for u in env("LIBRARY_ALLOWED_USERS", "").split(",") if u.strip()}
 TOPICS_FILE = env("LIBRARY_TOPICS", "")
 SPLIT_AT = int(env("LIBRARY_SPLIT_FOLDERS_OVER", "40"))
@@ -470,6 +471,13 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def authed(self):
+        # A read-only token (for a trusted relay, e.g. a wall tablet's server) skips the other checks on GET.
+        h = self.headers.get("Authorization") or ""
+        if TOKENS and self.command == "GET" and h.startswith("Bearer "):
+            if any(hmac.compare_digest(h[7:].encode(), t.encode()) for t in TOKENS):
+                return True
+            self.send(403, {"error": "bad token"})
+            return False
         if ALLOWED and (self.headers.get("Tailscale-User-Login") or "").lower() not in ALLOWED:
             self.send(403, {"error": "not allowed"})
             return False

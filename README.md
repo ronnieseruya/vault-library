@@ -94,6 +94,7 @@ All settings are environment variables:
 | `LIBRARY_HOST` / `LIBRARY_PORT` | `127.0.0.1` / `8793` | Listen address (Docker image: `0.0.0.0`). |
 | `LIBRARY_PASSWORD` | – | Require this password (HTTP Basic). |
 | `LIBRARY_ALLOWED_USERS` | – | Comma-separated Tailscale logins allowed in. **Only safe behind `tailscale serve`**, which sets the identity header. |
+| `LIBRARY_READ_TOKENS` | – | Comma-separated tokens. A `GET` with `Authorization: Bearer <token>` skips the login and password checks (read-only). For a trusted server that relays the library to a device that can't sign in, such as a wall tablet. Use long random tokens. |
 | `LIBRARY_TITLE` / `LIBRARY_SUBTITLE` | Vault Library | Page heading. |
 | `LIBRARY_OBSIDIAN_VAULT` | – | Your vault's name in Obsidian. Turns on the "Open in Obsidian" button. |
 | `LIBRARY_TOPICS` | – | Path to a shelves file (see below). |
